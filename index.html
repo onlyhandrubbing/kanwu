@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="免費看屋檢查工具：點 3D 模型看 8 個必查點、算修繕費、比實價登錄，還會算房價每年要漲幾 % 買才比租划算。不用登入，資料只存在你的手機。">
+<meta property="og:title" content="看屋檢查：房價每年要漲幾 % 你買才划算？">
+<meta property="og:description" content="點 3D 模型看 8 個必查點、算修繕費、比實價登錄、買租真實成本試算。免費、不用登入。">
+<meta property="og:type" content="website">
+<title>老公寓看屋檢查</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@800&family=Noto+Sans+TC:wght@400;500;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 驗屋師傅帶你看屋，口語、直接、有數字
+   IDEA: 驗屋師傅的檢查表＋貼在模型上的編號標籤
+   PICTURE: 台灣老公寓 3D 模型，8 個可點的檢查點
+   COLOUR and TYPE: 白底黑字，工地橘標籤，紅燈用磚紅；Noto Sans TC 900
+   LAYOUT: 單欄手機版：模型→預算條→檢查卡→清單→看不到的 */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#141618);--ink:light-dark(#141618,#f1f2f3);--mute:light-dark(#5f666d,#a2a9b0);--panel:light-dark(#eef0f2,#1f2326);--line:light-dark(#dde0e3,#30353a);--acc:#ff5a1f;--red:light-dark(#c4321f,#ff7a63)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+main{max-width:560px;margin:0 auto;padding:18px 16px 56px}
+h1{font:900 clamp(26px,7vw,36px)/1.2 "Noto Sans TC",sans-serif;margin:4px 0 6px;text-wrap:balance}
+.sub{color:var(--mute);margin:0 0 14px;font-size:16px}
+.fig{position:relative;height:min(108vw,500px);border-radius:20px;background:var(--panel);overflow:hidden;touch-action:none}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+.hint{position:absolute;right:10px;top:10px;padding:4px 12px;border-radius:999px;background:var(--bg);font-size:13px;color:var(--mute);pointer-events:none}
+.hs{position:absolute;left:0;top:0;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;border:2px solid #fff;background:var(--ink);color:var(--bg);font:800 15px Archivo,sans-serif;display:grid;place-items:center;cursor:pointer;padding:0;box-shadow:0 2px 8px rgba(0,0,0,.3);transition:opacity .2s}
+.hs::before{content:"";position:absolute;inset:-6px}
+.hs.on{background:var(--acc);color:#fff;transform:scale(1.15)}
+.hs.found{background:var(--red);color:#fff}
+.hs.hide{opacity:0;pointer-events:none}
+.hs:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.budget{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:end;margin:14px 0 6px;padding:14px 16px;border-radius:16px;background:var(--ink);color:var(--bg)}
+.budget .k{font-size:14px;opacity:.75}
+.budget .v{font:800 clamp(28px,8vw,38px)/1 Archivo,"Noto Sans TC",sans-serif;white-space:nowrap}
+.budget .r{grid-column:1/-1;font-size:14px;opacity:.85}
+.card{margin:14px 0;border:1px solid var(--line);border-radius:18px;padding:16px 18px 18px}
+.card .n{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--acc);color:#fff;font:800 14px Archivo,sans-serif;margin-right:8px}
+.card h2{display:flex;align-items:center;font:900 21px/1.3 "Noto Sans TC",sans-serif;margin:0 0 10px}
+.card h3{font-size:14px;color:var(--mute);margin:12px 0 4px;font-weight:500}
+.card ul{margin:0;padding-left:1.2em}
+.card li{margin:2px 0}
+.red{color:var(--red);font-weight:900}
+.cost{font-weight:900}
+.cost small{font-weight:400;color:var(--mute);display:block;font-size:13px}
+.row{display:flex;gap:8px;margin-top:14px}
+button{font:inherit;min-height:46px;padding:8px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;flex:1}
+button.found{background:var(--red);border-color:var(--red);color:#fff;font-weight:900}
+.list{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}
+.list button{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;width:100%}
+.list .b{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--panel);font:800 14px Archivo,sans-serif}
+.list .t{font-size:13px;color:var(--mute);white-space:nowrap}
+.list button.is-found .b{background:var(--red);color:#fff}
+
+.setup{margin:14px 0 0;display:grid;gap:10px}
+.seg{display:flex;gap:6px}
+.seg button{min-height:44px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:900}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.fields label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+.fields input{font:inherit;font-size:16px;min-height:46px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+.verdict{margin:10px 0 0;padding:14px 16px;border-radius:16px;border:2px solid var(--vc,var(--line))}
+.verdict b{display:block;font-size:20px;font-weight:900;color:var(--vc,var(--ink));margin-bottom:4px}
+.verdict ul{margin:6px 0 0;padding-left:1.2em;font-size:16px}
+.tag{display:inline-block;font-size:12px;font-weight:900;color:#fff;background:var(--acc);border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:2px}
+.fields3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.fields{align-items:end}
+.calc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0 0}
+.calc div{background:var(--panel);border-radius:14px;padding:10px 12px;display:grid}
+.calc span{font-size:13px;color:var(--mute)}
+.calc b{font:800 24px/1.15 Archivo,"Noto Sans TC",sans-serif;white-space:nowrap}
+.go2{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:900}
+.calc .warn b{color:var(--red)}
+.calc small{font-size:12px;color:var(--mute)}
+[hidden]{display:none!important}
+.pill4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.pl{border-radius:14px;padding:12px 14px;border:2px solid var(--pc,var(--line));display:grid;gap:2px}
+.pl b{font-size:17px;font-weight:900}.pl .st{font-size:14px;font-weight:900;color:var(--pc,var(--mute))}.pl small{font-size:13px;color:var(--mute);line-height:1.45}
+.fp{display:grid;gap:10px;margin-top:8px}
+.q{background:var(--panel);border-radius:14px;padding:12px 14px}
+.q>span{display:block;font-weight:900;margin-bottom:6px}.q p{margin:6px 0 0;font-size:14px;color:var(--mute)}
+.q .seg button{min-height:40px;font-size:15px}
+.q a{color:var(--ink);font-size:14px}
+.q input{font:inherit;font-size:16px;min-height:44px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+.brk{margin-top:8px;font-size:15px}.brk summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:900}
+.brk li{margin:3px 0}
+h2.sec{font:900 20px/1.3 "Noto Sans TC",sans-serif;margin:30px 0 4px}
+.hidden{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:10px}
+.hidden li{background:var(--panel);border-radius:14px;padding:12px 14px;font-size:16px}
+.hidden b{display:block}
+.note{font-size:13px;color:var(--mute);margin-top:22px}
+.hbar,.hbar2{display:flex;gap:8px;margin:0 0 8px}
+.hbar select,.hbar2 input{font:inherit;font-size:16px;min-height:46px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);flex:1.6}
+.hbar button,.hbar2 button{flex:1}
+.hbar2 button{color:var(--mute);font-size:15px}
+.phs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:6px 0}
+.ph{position:relative;margin:0;aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--panel)}
+.ph.big{grid-column:1/-1;aspect-ratio:auto}
+.ph img{width:100%;height:100%;object-fit:cover;display:block;cursor:zoom-in}
+.ph.big img{height:auto;object-fit:contain}
+.ph .x{position:absolute;top:4px;right:4px;min-height:32px;width:32px;padding:0;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;border:0;flex:none}
+.phe{grid-column:1/-1;margin:0;font-size:14px;color:var(--mute)}
+.pick{display:flex;align-items:center;justify-content:center;min-height:46px;border:1px dashed var(--line);border-radius:12px;cursor:pointer;font-size:16px}
+.pick input{position:absolute;width:1px;height:1px;opacity:0}
+.pick:focus-within{outline:3px solid var(--acc)}
+textarea{font:inherit;font-size:16px;width:100%;margin-top:8px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical}
+.nt{margin-left:6px;font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:15px;margin-top:8px}
+th,td{text-align:left;vertical-align:top;padding:9px 8px;border-bottom:1px solid var(--line)}
+th{font-size:13px;color:var(--mute);font-weight:500}
+td.num{white-space:nowrap}
+tr.best td{background:light-dark(#fff3ec,#2a1d17)}
+.lk{min-height:auto;padding:0;border:0;background:none;color:var(--ink);font-weight:900;text-decoration:underline;flex:none;text-align:left}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.scroll{overflow-x:auto}
+@media(max-width:760px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:5.5em;margin-inline-start:-6em;color:var(--mute);font-size:13px}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){.hs{transition:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<main>
+<h1 id="h1">看老公寓，先檢查這 8 個地方</h1>
+<p class="sub">先選房型，再點模型上的號碼，看怎麼檢查、修要多少。現場發現問題就按「有發現」，下面自動算出要預留多少。</p>
+<div class="hbar"><select id="hsel" aria-label="切換看屋紀錄"></select><button id="hadd">＋新增一間</button></div>
+<div class="hbar2"><input id="hname" aria-label="這間的名稱" maxlength="30" placeholder="這間的名稱，例如：中和景平路 4 樓"><button id="hdel">刪除這間</button></div>
+<div class="seg" role="group" aria-label="房型" id="type" style="margin-bottom:10px"><button data-t="apt" aria-pressed="true">老公寓</button><button data-t="tower" aria-pressed="false">電梯大樓</button></div>
+<div class="fig" id="fig"><span class="hint" id="hint">載入中…</span></div>
+
+<section class="setup" aria-label="你的條件">
+  <div class="seg" role="group" aria-label="租或買" id="mode"><button data-m="buy" aria-pressed="true">我要買</button><button data-m="rent" aria-pressed="false">我要租</button></div>
+  <div class="seg" role="group" aria-label="樓層" id="floor"></div>
+  <div class="fields fields3"><label id="priceL">開價（萬）<input id="price" type="number" inputmode="numeric" min="0" placeholder="例如 1200"></label><label>權狀坪數<input id="area" type="number" inputmode="decimal" min="0" placeholder="例如 34"></label><label>屋齡（年）<input id="age" type="number" inputmode="numeric" min="0" max="80" placeholder="例如 38"></label></div>
+  <div class="fields" id="twf" hidden><label>公設比（%）<input id="gs" type="number" inputmode="decimal" min="0" max="60" placeholder="例如 35"></label><label>管理費（元/坪）<input id="fee" type="number" inputmode="numeric" min="0" placeholder="例如 100"></label></div>
+</section>
+<div class="calc" id="calc" hidden></div>
+<section id="pillars" aria-label="四個根本問題"><h2 class="sec" style="margin-top:18px">這間房子的四個根本問題</h2><div class="pill4" id="p4"></div></section>
+<div class="budget" aria-live="polite">
+  <span class="k">這間要預留修繕費</span><span class="k" id="bN"></span>
+  <span class="v" id="bV">0 元</span><span></span>
+  <span class="r" id="bR">還沒勾選任何問題</span>
+</div>
+
+<div class="verdict" id="vd" aria-live="polite"></div>
+<section class="money" id="rmoney" hidden>
+  <h2 class="sec" style="margin-top:22px">租金和押金合理嗎</h2>
+  <div class="fields fields3"><label>月租金（元）<input id="rent" type="number" inputmode="numeric" min="0" placeholder="例如 18000"></label><label>押金（元）<input id="dep" type="number" inputmode="numeric" min="0" placeholder="例如 36000"></label><label>附近同類租金<input id="rref" type="number" inputmode="numeric" min="0" placeholder="例如 16500"></label></div>
+  <div class="calc" id="rcalc"></div>
+  <p class="note" style="margin-top:8px">住宅租約押金不得超過 2 個月租金（租賃住宅市場發展及管理條例第 7 條）。房東該修的沒在期限內修，房客可以自己修，再請房東還錢或從租金扣（同條例第 8 條）。附近租金可在租屋網或內政部實價登錄查租賃成交。</p>
+</section>
+<section class="money" id="truecost">
+  <h2 class="sec" style="margin-top:22px">買比租划算嗎（真實成本）</h2>
+  <p class="sub" style="margin:0 0 8px">月付裡的本金是存錢，不是花掉。真正花掉的是：利息、頭期款的機會成本、稅、管理費、維修、買賣手續費。拿這些跟租同一間的房租比。</p>
+  <div class="fields fields3"><label>同類房子月租（元）<input id="eqrent" type="number" inputmode="numeric" min="0" placeholder="自動估"></label><label>房價年漲幅（%）<input id="grow" type="number" inputmode="decimal" step="0.1" placeholder="0"></label><label>每年房屋稅＋地價稅<input id="tax" type="number" inputmode="numeric" min="0" placeholder="自動估"></label></div>
+  <div class="seg" role="group" aria-label="打算住幾年" id="hold" style="margin-top:8px"><button data-h="5">住 5 年</button><button data-h="10">住 10 年</button><button data-h="20">住 20 年</button></div>
+  <div class="calc" id="tcalc"></div>
+  <details class="brk"><summary>每年成本怎麼算出來的</summary><ul id="tbrk"></ul></details>
+</section>
+<section class="money" id="money">
+  <h2 class="sec" style="margin-top:22px">錢算得過來嗎</h2>
+  <div class="fields"><label>附近實價登錄（萬/坪）<input id="ref" type="number" inputmode="decimal" min="0" placeholder="例如 62"></label><label>房貸利率（%）<input id="rate" type="number" inputmode="decimal" min="0" max="10" step="0.001" placeholder="2.6"></label></div>
+  <div class="seg" role="group" aria-label="利率預設" id="ratep" style="margin-top:8px"><button data-r="2.6">一般房貸 2.6%</button><button data-r="1.775">青安 1.775%</button></div>
+  <div class="seg" role="group" aria-label="頭期款" id="down" style="margin-top:8px"><button data-d=".2">頭期 2 成</button><button data-d=".3">3 成</button><button data-d=".4">4 成</button></div>
+  <div class="seg" role="group" aria-label="貸款年限" id="yrs" style="margin-top:8px"><button data-y="20">20 年</button><button data-y="30">30 年</button><button data-y="40">40 年</button></div>
+  <div class="calc" id="mcalc"></div>
+  <p class="note" style="margin-top:8px">實價登錄可在內政部實價登錄網查同社區或附近相似屋齡的成交。月付以本息平均攤還、無寬限期計算；「月收入至少」用房貸占收入 1/3 的常見經驗法則，不是銀行審核標準。</p>
+</section>
+<article class="card" id="card"></article>
+
+<h2 class="sec" id="lt">8 個檢查點</h2>
+<ul class="list" id="list"></ul>
+
+<div class="row" style="margin-top:22px"><button id="rep" class="go2">📋 複製這間的看屋報告</button></div>
+<div id="repbox" hidden><textarea id="reptxt" rows="10" readonly></textarea><p class="note" style="margin-top:4px">已幫你選好文字，按「複製」或長按貼到 LINE。</p></div>
+<h2 class="sec">安全：地基下面和建造年份</h2>
+<div class="fp" id="safe"></div>
+<h2 class="sec">生活：每天住起來</h2>
+<div class="fp" id="live"></div>
+<h2 class="sec">轉手：以後賣得掉嗎</h2>
+<div class="fp" id="exit"></div>
+<h2 class="sec">看過的房子並排比</h2>
+<div id="cmp" class="scroll"></div>
+
+<h2 class="sec">看不到，但簽約前一定要查</h2>
+<ul class="hidden">
+  <li><b>有沒有違建</b>跟屋主或仲介要竣工圖，對照現場，看有沒有頂加、陽台外推、夾層。</li>
+  <li><b>是不是海砂屋</b>縣市政府有公開的海砂屋查詢系統可以查；民國 70–80 年蓋的房子比例較高，可以請賣方提供氯離子檢測，或寫進買賣契約。</li>
+  <li><b>大樓先看謄本</b>主建物、附屬建物、共有部分各幾坪，算出公設比；再跟管委會要近一年財報。</li>
+  <li><b>管線幾歲</b>問屋主水電管線有沒有換過。屋齡 20 年以上沒換過，就要把重拉費算進預算。</li>
+</ul>
+<p class="note">看屋紀錄、照片和筆記只存在這支手機的瀏覽器裡，換手機或清除瀏覽資料就會消失。<br>費用為 PRO360、uptogo 等平台整理的行情範圍，實際以師傅現場報價為準；面積假設：約 30 坪、5 層樓公寓，外牆由 5 戶分攤。這不是正式驗屋，有疑慮請找專業驗屋或結構技師。</p>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/environments/RoomEnvironment.js"></script>
+<script>
+{
+/* p: three.js 座標; nrm: 朝外方向（背對鏡頭時隱藏）; lo/hi: 預留費用（元），null=看報價; risk: 高風險 */
+const P_APT=[
+ {t:'頂樓加蓋',p:[0,17.6,-.2],nrm:[0,.3,1],
+  look:['頂樓有鐵皮屋或加蓋房間','問屋主：什麼時候蓋的？有沒有全體住戶同意的書面分管協議？'],
+  red:'民國 84 年以後蓋的屬新違建，被檢舉就可能拆；就算是舊違建也只是「緩拆」，不是合法。',
+  fix:'被拆的話拆除費要自己出，加蓋的坪數也不該算進房價。',lo:null,hi:null,risk:true,
+  rent:'如果你要租的就是頂加：違建可能被拆、逃生差，押金和租期要談短一點。',tip:'別為頂加多付錢，反而可以拿來談價。'},
+ {t:'頂樓地板防水',p:[2.4,16.3,4.4],nrm:[0,1,.2],
+  look:['看頂樓地板有沒有積水、龜裂、長草','頂樓下一層看天花板有沒有水痕'],
+  red:'下雨後天花板有黃色水漬，代表防水層已經壞了。',
+  fix:'屋頂 PU 防水約 1,500–3,000 元／坪；以 25 坪屋頂估 3.8–7.5 萬（公寓可能由住戶分攤）。',lo:37500,hi:75000,
+  rent:'租頂樓或頂樓下一層：看天花板水痕，要求房東先做防水再入住。',tip:'買頂樓或頂樓下一層的人最該看。'},
+ {t:'水塔與水管',p:[-1.3,17.6,3.3],nrm:[0,.4,1],
+  look:['打開水龍頭放 10 秒，看是不是黃水','同時開兩個水龍頭，看水壓會不會變很小','看水塔有沒有生鏽、蓋子蓋不緊'],
+  red:'黃水＋水壓小＋屋齡 20 年以上沒換過管線，水管多半已經老化。',
+  fix:'全室水電管線重拉約 14–24 萬（以三房兩廳估）。',lo:140000,hi:240000,
+  rent:'黃水或水壓小：要求房東清洗水塔或修管，不然洗澡天天受罪。',tip:'這是老公寓最常被忽略的大筆支出。'},
+ {t:'外牆磁磚',p:[1.4,11.4,6.15],nrm:[0,0,1],
+  look:['站在對面看外牆有沒有磁磚掉落、鼓起','看騎樓地上有沒有碎磁磚或防護網'],
+  red:'磁磚鼓起或成片掉落，代表外牆防水跟黏著都失效了，也可能傷到路人。',
+  fix:'打除、打底、彈性水泥重做約 7,500–10,500 元／坪；整面估約 25–36 萬，5 戶分攤每戶約 5–7 萬。',lo:51000,hi:72000,
+  rent:'外牆是共有部分，租屋者不用出錢；但磁磚會掉的樓，出入要小心。',tip:'外牆是共有部分，問清楚公寓有沒有管理委員會或管理負責人在處理。'},
+ {t:'鐵窗',p:[-1.2,8.15,6.7],nrm:[0,0,1],
+  look:['每一面鐵窗都檢查：有沒有可以從裡面打開的逃生口','鐵窗有沒有生鏽、固定處有沒有裂縫'],
+  red:'整面焊死、沒有逃生口，火災時出不去。',
+  fix:'改成可開式逃生口，請鐵工現場報價。',lo:null,hi:null,risk:true,
+  rent:'沒有逃生口：簽約前要求房東改成可開式，這是保命。',tip:'這項跟錢無關，是保命。'},
+ {t:'窗框周圍',p:[2.2,14.4,6.15],nrm:[0,0,1],
+  look:['從室內看窗框四個角，有沒有水痕、油漆起泡','冷氣孔周圍有沒有水漬'],
+  red:'窗角起泡、掉粉，代表雨水從外牆或窗框滲進來。',
+  fix:'先抓漏：儀器檢測約 8,000–20,000 元／次，再看要不要做防水。',lo:8000,hi:20000,
+  rent:'有水痕：要求房東抓漏，入住前拍照存證，退租才不會被扣押金。',tip:'看屋最好挑下雨天或剛下完雨去。'},
+ {t:'梁柱與天花板',p:[3.15,1.7,5.65],nrm:[.6,0,1],
+  look:['看騎樓柱子、樓梯間、陽台天花板','找有沒有混凝土剝落、鋼筋外露生鏽、白色結晶'],
+  red:'出現大面積剝落或鋼筋外露，可能是海砂屋（氯離子過高），會腐蝕鋼筋、影響結構。',
+  fix:'請專業單位做氯離子檢測再決定；超標的房子不建議買。',lo:null,hi:null,risk:true,
+  rent:'有剝落或鋼筋外露：不建議租，水泥塊掉下來會傷人。',tip:'屋主剛重新粉刷過的地方要特別小心。'},
+ {t:'牆角壁癌',p:[3.56,4.2,-1.5],nrm:[1,0,0],
+  look:['摸牆角、靠浴室和外牆那一面，有沒有起泡、掉白粉','聞看看有沒有霉味'],
+  red:'白色粉末＋油漆鼓起＝壁癌，背後通常有漏水。',
+  fix:'壁癌刮除重做約 1,500–5,000 元／坪；以 3 坪牆面估 0.45–1.5 萬（漏水源要另外抓漏）。',lo:4500,hi:15000,
+  rent:'有壁癌：拍照存證、要求房東處理，對過敏體質影響很大。',tip:'只補油漆沒找到水源，很快又會長回來。'}
+];
+const P_TOWER=[
+ {t:'公設比',p:[-4.6,2.6,6.7],nrm:[0,0,1],calc:'gs',
+  look:['跟仲介要謄本，看主建物、附屬建物、共有部分各幾坪','公設比＝共有部分 ÷ 權狀總坪數'],
+  red:'雙北 2025 年新案平均已約 35%，超過 40% 代表每 10 坪有 4 坪不在你家裡面。',
+  fix:'把開價除以「室內實際坪數」，才是你真正買到的每坪價格（上面的計算機會幫你算）。',lo:null,hi:null,
+  rent:'租屋看的是室內實際坪數，不是權狀坪數；用室內坪數去比租金。',tip:'公設比低不一定好，可能是犧牲了車道、電梯等公設。'},
+ {t:'管理費',p:[-6.2,4.1,7.7],nrm:[0,.3,1],calc:'fee',
+  look:['問每坪每月多少、車位管理費另外算嗎','看大廳、信箱、垃圾間乾不乾淨，判斷錢有沒有花在刀口上'],
+  red:'太低：管理品質差、公設荒廢；太高：每月固定支出壓力大。台北新建案常見每坪 120–160 元，中古社區約打 5–7 折。',
+  fix:'月管理費＝權狀坪數 × 每坪單價；上面計算機會算出每月和 20 年總額。',lo:null,hi:null,
+  rent:'問清楚租金含不含管理費，不含的話每月要多算這筆。',tip:'地區參考：新北 90–120、桃園 70–100、南二都 60–80 元／坪（新建案）。'},
+ {t:'電梯與梯戶比',p:[0,52.6,-1.2],nrm:[0,1,.2],
+  look:['數一層有幾戶、幾部電梯','問每部電梯都能到地下室停車場嗎','看電梯內有沒有最新的定期檢查合格證'],
+  red:'1 部電梯配 4 戶以上，上下班尖峰要等很久；整層只有 1 部電梯，維修時只能走樓梯。',
+  fix:'沒有修繕費，但會影響每天的生活品質和轉手價格。',lo:null,hi:null,
+  rent:'住高樓層又只有單梯：問清楚電梯維修頻率。',tip:'1:3（例如 6 戶 2 梯）是一般住宅可以接受的比例。'},
+ {t:'停車位',p:[5.2,1.2,9.3],nrm:[0,.4,1],
+  look:['問是平面車位還是機械車位','機械車位：問限高、限重，拿你的車重去對','看車道轉彎好不好開、坡道陡不陡'],
+  red:'機械車位停不下休旅車；電動車車重常超過機械車位限重。',
+  fix:'新案機械車位約平面的 6–7 成價；屋齡 10 年以上的機械車位，價值可能只剩平面的 4–5 成。',lo:null,hi:null,
+  rent:'租車位前先實際開進去停一次。',tip:'平面車位轉手比較快、比較好賣。'},
+ {t:'外牆磁磚',p:[7.6,30,-2],nrm:[1,0,0],
+  look:['在對面看外牆有沒有磁磚鼓起、掉落、掛防護網','問管委會外牆最近一次檢查是什麼時候'],
+  red:'大樓外牆掉磁磚會傷人；高樓層修繕要吊車或繩索，費用比公寓高。',
+  fix:'打除重做約 7,500–10,500 元／坪；以 56 戶分攤估每戶約 10–14.5 萬。',lo:100000,hi:145000,
+  rent:'不用出錢，但進出大門留意上方有沒有防護網。',tip:'建議每 5–10 年做一次外牆檢查。'},
+ {t:'陽台與落地窗滲水',p:[1,21.4,6.6],nrm:[0,0,1],
+  look:['看落地窗下緣、陽台排水孔周圍有沒有水漬','新成屋交屋前請驗屋公司做灑水測試'],
+  red:'窗框下緣的矽利康發黑、地板木條翹起，代表有滲水。',
+  fix:'先抓漏約 8,000–20,000 元／次；新成屋驗屋約 400–800 元／坪，交屋前做最划算。',lo:8000,hi:20000,
+  rent:'入住前拍照存證，退租才不會被扣押金。',tip:'新成屋不代表沒問題，驗屋常驗出幾十項缺失。'},
+ {t:'管委會與公共基金',p:[-.6,1.4,6.8],nrm:[0,0,1],
+  look:['看公告欄有沒有每季財報','問公共基金還有多少、有沒有欠繳管理費的住戶','問最近有沒有修繕糾紛或訴訟'],
+  red:'沒有財報、公共基金很少，以後外牆、電梯大修就要住戶再分攤一筆。',
+  fix:'利害關係人可依公寓大廈管理條例請求閱覽財務報表和公共基金餘額。',lo:null,hi:null,risk:true,
+  rent:'房客也算社區住戶，公共設施壞了可以找管委會。',tip:'管委會運作好的社區，公設和走廊通常都很乾淨。'},
+ {t:'屋頂與水塔',p:[-3.4,50.1,2],nrm:[0,1,.3],
+  look:['住頂樓的人：看天花板有沒有水痕','問水塔多久清洗一次（公告欄常會貼）'],
+  red:'頂樓天花板有水痕，代表屋頂防水層老化。',
+  fix:'屋頂防水由公共基金支出，但頂樓住戶會先受害，要確認管委會有沒有在處理。',lo:null,hi:null,
+  rent:'頂樓要問房東：漏水誰處理、多久修好。',tip:'大樓屋頂面積大，修繕要看公共基金夠不夠。'}
+];
+
+const TYPES={
+ apt:{name:'老公寓',file:'tw.json',P:P_APT,fit:{hw:8.6,hh:13.6,cy:8.2},
+  floors:[['mid','一般樓層'],['top','頂樓'],['under','頂樓下一層']],
+  focus(c){const a=+c.age,f=new Set();if(c.age!==''&&a>=20)f.add(2);const roc=115-a;if(c.age!==''&&roc>=70&&roc<=80)f.add(6);if(c.f!=='mid')f.add(1);return f},
+  rules(F,rent,pts){let lvl='',head='';
+   if(F(6)){lvl='red';head=rent?'不建議租':'先停：別下訂';pts.push('梁柱或天花板有剝落、鋼筋外露，可能是海砂屋。'+(rent?'混凝土塊掉落會傷人。':'做完氯離子檢測、確認沒超標再談。'))}
+   if(F(0)){pts.push(rent?'如果租的就是頂加：屬違建，可能被拆，消防逃生也比較差。':'頂加坪數不該算進房價，也可能被報拆，拆除費自己出。');lvl=lvl||'amb'}
+   if(F(4)){pts.push(rent?'鐵窗沒有逃生口：簽約前要求房東改成可開式。':'鐵窗沒有逃生口：交屋後第一件要改。');lvl=lvl||'amb'}
+   return {lvl,head,skip:[0,4,6],stop:F(6)}}},
+ tower:{name:'電梯大樓',file:'tower.json',P:P_TOWER,fit:{hw:15,hh:32,cy:24},
+  floors:[['low','低樓層'],['mid','中高樓層'],['top','頂樓']],
+  focus(c){const a=+c.age,f=new Set();if(!c.gs)f.add(0);if(!c.fee)f.add(1);if(c.age!==''&&a<=3)f.add(5);if(c.age!==''&&a>=20){f.add(4);f.add(6)}if(c.f==='top')f.add(7);return f},
+  rules(F,rent,pts,c){let lvl='',head='';const m=calcTower(c);
+   if(m.gs!=null&&m.gs>=40){pts.push(`公設比 ${m.gs}%：每 10 坪有 ${(m.gs/10).toFixed(1)} 坪不在室內。`);lvl='amb'}
+   if(!rent&&m.realUnit)pts.push(`扣掉公設，實際每坪約 ${m.realUnit.toFixed(1)} 萬。`);
+   if(m.month)pts.push(`管理費每月約 ${m.month.toLocaleString()} 元，20 年約 ${wan(m.month*240)}。`);
+   if(F(6)){pts.push(rent?'管委會運作不透明：公設壞了可能沒人修。':'管委會沒有財報或公共基金很少：以後大修要再分攤，先要財報再談。');lvl=lvl||'amb'}
+   if(F(3))pts.push('車位有疑慮：拿車重和車高去核對規格，機械車位轉手價值較低。');
+   if(F(2))pts.push('電梯配比偏緊：上下班尖峰要等，影響轉手。');
+   return {lvl,head,skip:[0,1,2,3,6],stop:false}}}
+};
+const ROC=115;
+function builtYear(c){return c.age===''||c.age==null?null:ROC-(+c.age)}
+function calcTrue(c,h){h=h||house;const price=+c.price*10000;if(!price)return null;const area=+c.area,down=+(c.down||.2),rate=+(c.rate===''||c.rate==null?2.6:c.rate)/100,yrs=+(c.yrs||30),N=+(c.hold||10);
+ const loan=price*(1-down),i=rate/12,n=yrs*12,pay=i?loan*i/(1-Math.pow(1+i,-n)):loan/n;let bal=loan,int=0;for(let k=0;k<Math.min(N*12,n);k++){const it=bal*i;int+=it;bal-=pay-it}
+ const interest=int/N,opp=price*down*.0172+price*.025*.0172,tax=c.tax!==''&&c.tax!=null?+c.tax:Math.round(price*.0005),mgmt=c.fee&&area?+c.fee*area*12:0;
+ const ev=evaluate({type:h.type,cfg:c,found:h===house?[...found]:h.found},true);const repair=ev.hi?(ev.lo+ev.hi)/2/N:0;
+ const maint=price*.003,trade=price*(.025+.04)/N;const own=interest+opp+tax+mgmt+maint+repair+trade;
+ const rent=(c.eqrent!==''&&c.eqrent!=null?+c.eqrent:Math.round(price*.023/12/100)*100)*12;const g=(+c.grow||0)/100;
+ const be=(own-rent)/price;const gainN=price*(Math.pow(1+g,N)-1);const diffN=own*N-gainN-rent*N;
+ return {price,N,interest,opp,tax,mgmt,maint,repair,trade,own,rent,be,g,diffN,autoRent:!(c.eqrent!==''&&c.eqrent!=null),autoTax:!(c.tax!==''&&c.tax!=null)}}
+function calcRent(c){const r=+c.rent,d=+c.dep,ref=+c.rref;return {r,d,ref,months:r&&d?d/r:null,over:r&&d>2*r?d-2*r:0,prem:r&&ref?r/ref-1:null,moveIn:r?r+(d||0):null,year:r?r*12:null}}
+function calcMoney(c){const price=+c.price,area=+c.area,ref=+c.ref,down=+(c.down||.2),rate=+(c.rate===''||c.rate==null?2.6:c.rate),yrs=+(c.yrs||30);
+ const unit=price&&area?price/area:null,prem=unit&&ref?unit/ref-1:null;
+ const loan=price?price*10000*(1-down):0,i=rate/100/12,n=yrs*12;const pay=loan?Math.round(i?loan*i/(1-Math.pow(1+i,-n)):loan/n):null;
+ const fee=c.fee&&area?Math.round(area*+c.fee):0;const total=pay?pay+fee:null;
+ return {unit,prem,ref,loan,pay,fee,total,need:total?Math.ceil(total*3/1000)*1000:null,down,rate,yrs}}
+function calcTower(c){const area=+c.area,gs=c.gs===''||c.gs==null?null:+c.gs,fee=+c.fee,price=+c.price;
+ const inner=area&&gs!=null?area*(1-gs/100):null;
+ return {gs,inner,realUnit:inner&&price?price/inner:null,month:area&&fee?Math.round(area*fee):null}}
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const wan=v=>v>=10000?(v/10000).toFixed(v%10000?1:0).replace(/\.0$/,'')+' 萬':v.toLocaleString()+' 元';
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+const newHouse=(n,type)=>({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:`第 ${n} 間`,type:type||'apt',cfg:{m:'buy',f:'mid',price:'',age:'',area:'',gs:'',fee:'',ref:'',rate:'2.6',down:'.2',yrs:'30',rent:'',dep:'',rref:'',hold:'10',eqrent:'',grow:'',tax:'',liq:'',flood:'',fault:'',commute:'',light:'',noise:'',ghost:''},found:[],notes:{}});
+let houses=LS.get('chk-houses',null),curId=LS.get('chk-cur',null);
+if(!Array.isArray(houses)||!houses.length){const h=newHouse(1);h.cfg=Object.assign(h.cfg,LS.get('chk-cfg',{}));h.found=LS.get('chk-found',[]);houses=[h]}
+houses.forEach(h=>{h.type=h.type||'apt';h.cfg=Object.assign({area:'',gs:'',fee:'',ref:'',rate:'2.6',down:'.2',yrs:'30',rent:'',dep:'',rref:'',hold:'10',eqrent:'',grow:'',tax:'',liq:'',flood:'',fault:'',commute:'',light:'',noise:'',ghost:''},h.cfg)});
+let house=houses.find(h=>h.id===curId)||houses[0];
+let sel=0,cfg=house.cfg,found=new Set(house.found),TY=TYPES[house.type],P=TY.P;
+function persist(){house.cfg=cfg;house.found=[...found];LS.set('chk-houses',houses);LS.set('chk-cur',house.id)}
+function useHouse(id){persist();house=houses.find(h=>h.id===id)||houses[0];cfg=house.cfg;found=new Set(house.found);LS.set('chk-cur',house.id);applyType();}
+function applyType(){TY=TYPES[house.type];P=TY.P;sel=Math.min(sel,P.length-1);markers();setup();sync();if(window.__load)window.__load(house.type)}
+
+function evaluate(h,noTrue){const T=TYPES[h.type||'apt'],PP=T.P,c=h.cfg,fd=new Set(h.found),rent=c.m==='rent',F=i=>fd.has(i);let pts=[],lo=0,hi=0,risks=[];
+ fd.forEach(i=>{if(!PP[i])return;if(PP[i].lo!=null){lo+=PP[i].lo;hi+=PP[i].hi}if(PP[i].risk)risks.push(PP[i].t)});
+ const todo=[...T.focus(c)].filter(i=>!fd.has(i)).map(i=>PP[i].t);
+ let {lvl,head,skip,stop}=T.rules(F,rent,pts,c);let ratio=null;
+ if(rent){const q=calcRent(c);if(q.over){pts.push(`押金收了 ${q.months.toFixed(1)} 個月，超過法定 2 個月上限；多收的 ${q.over.toLocaleString()} 元可以主張抵房租。`);lvl=lvl||'amb'}
+  if(q.prem!=null){const pc=Math.round(q.prem*1000)/10;if(q.prem>.1){pts.push(`租金比附近同類高 ${pc}%，可以拿附近行情談。`);lvl=lvl||'amb'}else if(q.prem<-.15){pts.push(`租金比附近便宜 ${Math.abs(pc)}%：先問清楚為什麼（漏水、頂加、噪音？）。`);lvl=lvl||'amb'}else pts.push(`租金跟附近同類差不多（${pc>0?'+':''}${pc}%）。`)}}
+ if(!rent){const mo=calcMoney(c);if(mo.prem!=null){const pc=Math.round(mo.prem*1000)/10;
+  if(mo.prem>.15){pts.push(`開價每坪比附近成交高 ${pc}%，超過雙北常見的議價幅度，先用實價登錄砍價。`);lvl=lvl||'amb'}
+  else if(mo.prem>0)pts.push(`開價每坪比附近成交高 ${pc}%，用實價登錄當議價依據。`);
+  else if(mo.prem<-.1){pts.push(`比附近成交便宜 ${Math.abs(pc)}%：先確認是不是有瑕疵（海砂屋、違建、凶宅、漏水）。`);lvl=lvl||'amb'}
+  else pts.push(`開價每坪跟附近成交差不多（${pc>0?'+':''}${pc}%）。`)}}
+ if(!rent&&hi){const p=+c.price*10000;pts.push(`修繕預留 ${wan(lo)}–${wan(hi)}：議價時請屋主至少讓這個數字。`);
+  if(p>0){ratio=hi/p;pts.push(`約占開價 ${(lo/p*100).toFixed(1)}–${(ratio*100).toFixed(1)}%。`+(ratio>.1?'超過 10%（自訂參考門檻），談不下來就考慮放棄。':''));if(ratio>.1)lvl=lvl||'red'}
+  lvl=lvl||'amb'}
+ if(rent&&fd.size&&!stop){const fix=[...fd].filter(i=>!skip.includes(i)).map(i=>PP[i].t);if(fix.length)pts.push(`要求房東先處理：${fix.join('、')}，並寫進租約。`);lvl=lvl||'amb'}
+ if(todo.length)pts.push(`依條件還沒檢查到的重點：${todo.join('、')}。`);
+ if(!fd.size&&!lvl){lvl='none';head='還在看';if(!pts.length)pts.push(`現場逐一檢查 ${PP.length} 個點，有問題就按「有發現」。`)}
+ if(!fd.size&&lvl&&!head)head=lvl==='amb'?'數字有疑慮，先談價':'先看數字';
+ if(!lvl)lvl='ok';
+ if(!head)head=lvl==='red'?(rent?'不建議租':'修繕成本偏高'):lvl==='amb'?(rent?'可以租，但先談條件':'可以考慮，但要談價'):'目前看起來沒大問題';
+ return {lvl,head,pts,lo,hi,risks,ratio,n:fd.size}}
+const COL={red:'var(--red)',amb:'var(--acc)',ok:'#2f8a57',none:'var(--line)'};
+
+let db=null;const mem={};
+try{const rq=indexedDB.open('chk-photos',1);rq.onupgradeneeded=()=>rq.result.createObjectStore('p');rq.onsuccess=()=>{db=rq.result;photos()};rq.onerror=()=>{}}catch(e){}
+const pkey=()=>`${house.id}:${house.type}:${sel}`;
+function pget(k){return new Promise(res=>{if(!db)return res(mem[k]||[]);try{const r=db.transaction('p').objectStore('p').get(k);r.onsuccess=()=>res(r.result||[]);r.onerror=()=>res(mem[k]||[])}catch(e){res(mem[k]||[])}})}
+function pset(k,v){mem[k]=v;if(!db)return;try{db.transaction('p','readwrite').objectStore('p').put(v,k)}catch(e){}}
+function shrink(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const s=Math.min(1,1000/Math.max(im.width,im.height)),c=document.createElement('canvas');
+ c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.72))};im.onerror=rej;im.src=u})}
+async function photos(){const box=$('ph');if(!box)return;const k=pkey(),arr=await pget(k);if(k!==pkey())return;
+ box.innerHTML=arr.map((d,j)=>`<figure class="ph"><img src="${d}" alt="第 ${j+1} 張照片" data-j="${j}"><button class="x" data-j="${j}" aria-label="刪除第 ${j+1} 張">×</button></figure>`).join('')||'<p class="phe">還沒拍照</p>'}
+async function addPhotos(files){const k=pkey(),arr=await pget(k);for(const f of files){try{arr.push(await shrink(f))}catch(e){}}pset(k,arr.slice(-6));photos()}
+
+const fig=$('fig');let MK=[];
+function markers(){MK.forEach(b=>b.remove());MK=P.map((h,i)=>{const b=document.createElement('button');b.className='hs hide';b.textContent=i+1;b.setAttribute('aria-label',`${i+1} ${h.t}`);
+ b.addEventListener('click',e=>{e.stopPropagation();pick(i)});b.addEventListener('pointerdown',e=>e.stopPropagation());fig.appendChild(b);return b});if(window.__frame)window.__frame()}
+
+const noteKey=()=>`${house.type}:${sel}`;
+function card(){const h=P[sel],f=found.has(sel),fs=TY.focus(cfg),rent=cfg.m==='rent';
+ $('card').innerHTML=`<h2><span class="n">${sel+1}</span>${esc(h.t)}${fs.has(sel)?'<span class="tag">你的重點</span>':''}</h2>
+ <h3>現場怎麼看</h3><ul>${h.look.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+ <h3>紅燈訊號</h3><p class="red" style="margin:0">${esc(h.red)}</p>
+ <h3>${rent?'租屋的你要做什麼':'修要多少'}</h3><p class="cost" style="margin:0">${esc(rent?h.rent:h.fix)}<small>${esc(rent?'修繕費原則上由房東負擔，簽約前寫進合約最保險。':h.tip)}</small></p>
+ <div class="row"><button id="tg" class="${f?'found':''}" aria-pressed="${f}">${f?'✔ 有發現（再按取消）':'現場有發現這個問題'}</button></div>
+ <h3>現場照片與筆記</h3>
+ <div class="phs" id="ph"></div>
+ <label class="pick">📷 拍照／選照片<input id="pf" type="file" accept="image/*" capture="environment" multiple></label>
+ <textarea id="nt" rows="2" placeholder="例如：主臥窗左下角有水痕，約手掌大">${esc((house.notes||{})[noteKey()]??(house.type==='apt'?(house.notes||{})[sel]:'')??'')}</textarea>
+ <div class="row"><button id="pv">← 上一個</button><button id="nx">下一個 →</button></div>`;
+ $('tg').onclick=()=>{f?found.delete(sel):found.add(sel);persist();sync();renderCompare()};
+ $('pf').onchange=e=>{addPhotos([...e.target.files]);e.target.value=''};
+ $('nt').oninput=e=>{house.notes=house.notes||{};house.notes[noteKey()]=e.target.value;persist()};
+ $('ph').onclick=async e=>{const x=e.target.closest('.x'),im=e.target.closest('img');const k=pkey();
+  if(x){const arr=await pget(k);arr.splice(+x.dataset.j,1);pset(k,arr);photos()}else if(im){im.closest('figure').classList.toggle('big')}};
+ $('pv').onclick=()=>pick((sel+P.length-1)%P.length);$('nx').onclick=()=>pick((sel+1)%P.length);photos()}
+function list(){const fs=TY.focus(cfg),nt=house.notes||{};$('lt').textContent=`${P.length} 個檢查點`;
+ $('list').innerHTML=P.map((h,i)=>{const c=h.calc?'計算機':h.lo==null?(h.risk?'高風險':'看現場'):`${wan(h.lo)}–${wan(h.hi)}`;
+ return `<li><button data-i="${i}" class="${found.has(i)?'is-found':''}"><span class="b">${i+1}</span><span>${esc(h.t)}${fs.has(i)?'<span class="tag">重點</span>':''}${nt[`${house.type}:${i}`]?'<span class="nt">📝</span>':''}</span><span class="t">${c}</span></button></li>`}).join('')}
+function calcBox(){const box=$('calc');if(house.type!=='tower'){box.hidden=true;return}box.hidden=false;const m=calcTower(cfg);
+ const cell=(k,v,u)=>`<div><span>${k}</span><b>${v==null?'—':v}</b><small>${u}</small></div>`;
+ box.innerHTML=cell('室內實際坪數',m.inner!=null?m.inner.toFixed(1):null,'坪')+cell('實際每坪',m.realUnit?m.realUnit.toFixed(1):null,'萬／坪')+cell('管理費',m.month!=null?m.month.toLocaleString():null,'元／月')+cell('20 年管理費',m.month?wan(m.month*240):null,'')}
+function rmoney(){const box=$('rmoney');box.hidden=cfg.m!=='rent';if(cfg.m!=='rent')return;const q=calcRent(cfg);
+ const cell=(k,v,u,cls)=>`<div${cls?` class="${cls}"`:''}><span>${k}</span><b>${v==null?'—':v}</b><small>${u}</small></div>`;const pc=q.prem!=null?Math.round(q.prem*1000)/10:null;
+ $('rcalc').innerHTML=cell('押金是幾個月',q.months!=null?q.months.toFixed(1):null,q.over?`超收 ${q.over.toLocaleString()} 元`:'上限 2 個月',q.over?'warn':'')+cell('比附近租金',pc!=null?`${pc>0?'+':''}${pc}%`:null,q.ref?`附近 ${q.ref.toLocaleString()} 元`:'填附近租金才算得出',pc!=null&&pc>10?'warn':'')
+  +cell('搬進去先付',q.moveIn!=null?q.moveIn.toLocaleString():null,'元（押金＋首月）')+cell('一年租金',q.year!=null?wan(q.year):null,'')}
+['rent','dep','rref'].forEach(k=>$(k).addEventListener('input',()=>{cfg[k]=$(k).value;persist();budget();verdict();rmoney();renderCompare()}));
+function money(){rmoney();const box=$('money');box.hidden=cfg.m==='rent';if(cfg.m==='rent')return;const m=calcMoney(cfg);
+ $('ref').value=cfg.ref??'';$('rate').value=cfg.rate??'';
+ [...$('ratep').children].forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.r===m.rate)));
+ [...$('down').children].forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.d===m.down)));
+ [...$('yrs').children].forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.y===m.yrs)));
+ const cell=(k,v,u,cls)=>`<div${cls?` class="${cls}"`:''}><span>${k}</span><b>${v==null?'—':v}</b><small>${u}</small></div>`;
+ const pc=m.prem!=null?Math.round(m.prem*1000)/10:null;
+ $('mcalc').innerHTML=cell('開價每坪',m.unit?m.unit.toFixed(1):null,'萬／坪（以權狀坪數算）')+cell('比附近成交',pc!=null?`${pc>0?'+':''}${pc}%`:null,m.ref?`附近 ${m.ref} 萬／坪`:'填實價登錄才算得出',pc!=null&&pc>15?'warn':'')
+  +cell('房貸月付',m.pay?m.pay.toLocaleString():null,m.loan?`貸 ${wan(m.loan)}・${m.yrs} 年・${m.rate}%`:'填開價才算得出')+cell('每月住房成本',m.total?m.total.toLocaleString():null,m.fee?`含管理費 ${m.fee.toLocaleString()} 元`:'元／月')
+  +cell('建議月收入至少',m.need?m.need.toLocaleString():null,'元（經驗法則）')+cell('頭期款',+cfg.price?wan(+cfg.price*10000*m.down):null,`${Math.round(m.down*10)} 成`)}
+$('ratep').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cfg.rate=b.dataset.r;persist();sync();renderCompare()});
+$('down').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cfg.down=b.dataset.d;persist();sync();renderCompare()});
+$('yrs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cfg.yrs=b.dataset.y;persist();sync();renderCompare()});
+['ref','rate'].forEach(k=>$(k).addEventListener('input',()=>{cfg[k]=$(k).value;persist();card();list();calcBox();budget();verdict();moneyCells();renderCompare()}));
+function moneyCells(){const r=$('ref').value,t=$('rate').value;money();$('ref').value=r;$('rate').value=t}
+function pillars(h){const c=h.cfg,T=TYPES[h.type],fd=new Set(h.found),rent=c.m==='rent',by=builtYear(c);const out=[];
+ // 安全
+ let sl='none',sn='還沒資料',sx=[];
+ const riskFound=[...fd].filter(i=>T.P[i]&&T.P[i].risk).map(i=>T.P[i].t);
+ if(by!=null){if(by<=86){sl='amb';sx.push(`民國 ${by} 年建，早於 921 後的耐震新規範`)}else if(by<=88){sl='amb';sx.push(`民國 ${by} 年建，剛好在 921 規範修正前後，要問建照年份`)}else{sl='ok';sx.push(`民國 ${by} 年建，適用 921 後的耐震規範`)}}
+ if(c.liq==='high'){sx.push('土壤液化高潛勢');sl=by!=null&&by<=88?'red':'amb'}else if(c.liq==='mid'){sx.push('土壤液化中潛勢');if(sl!=='red')sl='amb'}
+ if(c.flood==='yes'){sx.push('在淹水潛勢範圍');if(sl!=='red')sl='amb'}
+ if(c.fault==='near'){sx.push('靠近活動斷層／地質敏感區');if(sl!=='red')sl='amb'}
+ if(h.type==='apt'&&fd.has(6)){sl='red';sx.unshift('疑似海砂屋')}
+ if(riskFound.length&&sl!=='red'){sl='amb';sx.push('高風險：'+riskFound.join('、'))}
+ const unk=['liq','flood','fault'].filter(k=>!c[k]).length;if(unk)sx.push(`還有 ${unk} 項地質／淹水沒查`);
+ sn=sl==='red'?'有重大疑慮':sl==='amb'?'要再確認':sl==='ok'?'目前沒看到問題':'還沒資料';out.push(['安全',sl,sn,sx.join('；')]);
+ // 成本
+ let cl='none',cn='還沒資料',cx='';
+ if(rent){const q=calcRent(c);if(q.r){cl=q.over||((q.prem??0)>.1)?'amb':'ok';cn=cl==='amb'?'可以再談':'合理';cx=`月租 ${q.r.toLocaleString()}${q.prem!=null?`，比附近 ${q.prem>0?'+':''}${(q.prem*100).toFixed(1)}%`:''}${q.over?'，押金超收':''}`}}
+ else{const t=noTrueCalc(c,h);if(t){const be=t.be*100;cl=be>3?'red':be>1?'amb':'ok';cn=be<=0?'比租划算':`房價每年要漲 ${be.toFixed(1)}% 才划算`;cx=`住 ${t.N} 年：每年真正花掉約 ${wan(Math.round(t.own))}，租同類約 ${wan(Math.round(t.rent))}`}}
+ out.push(['成本',cl,cn,cx]);
+ // 生活
+ let ll='none',lx=[];const cm=+c.commute;
+ if(c.commute!==''&&c.commute!=null){lx.push(`通勤單程 ${cm} 分鐘`);ll=cm>60?'amb':'ok'}
+ if(c.light==='bad'){lx.push('採光差');ll='amb'}else if(c.light==='good')lx.push('採光好'),ll=ll==='none'?'ok':ll;
+ if(c.noise==='loud'){lx.push('噪音大');ll=ll==='amb'?'red':'amb'}else if(c.noise==='quiet')lx.push('安靜'),ll=ll==='none'?'ok':ll;
+ if(cm>60&&c.light==='bad'&&c.noise==='loud')ll='red';
+ out.push(['生活',ll,ll==='red'?'每天都會受罪':ll==='amb'?'有妥協':ll==='ok'?'住得舒服':'還沒資料',lx.join('；')]);
+ // 轉手
+ let el='none',ex=[];
+ if(c.ghost==='yes'){el='red';ex.push('凶宅：轉手價會大打折')}else if(c.ghost==='no'){el='ok';ex.push('凶宅查詢查無')}
+ if(!rent){const mo=calcMoney(c);if(mo.prem!=null){if(mo.prem>.15){ex.push(`買貴 ${(mo.prem*100).toFixed(1)}%`);if(el!=='red')el='amb'}else if(mo.prem<-.1){ex.push(`低於行情 ${(Math.abs(mo.prem)*100).toFixed(1)}%，查清楚原因`);if(el!=='red')el='amb'}else if(mo.prem>.05){ex.push(`比行情高 ${(mo.prem*100).toFixed(1)}%，有議價空間`);if(el==='none')el='ok'}else{ex.push('價格貼近行情');if(el==='none')el='ok'}}}
+ if(h.type==='apt'&&fd.has(0)){ex.push('頂加不算坪數');if(el!=='red')el='amb'}
+ if(h.type==='tower'&&fd.has(3)){ex.push('機械車位轉手價值低');if(el!=='red')el='amb'}
+ if(c.f==='top'&&h.type==='apt'){ex.push('公寓頂樓通常較便宜、較難賣')}
+ out.push(['轉手',el,el==='red'?'很難賣':el==='amb'?'要打折':el==='ok'?'好賣':'還沒資料',ex.join('；')]);
+ return out}
+function noTrueCalc(c,h){return calcTrue(c,h)}
+function renderPillars(){$('p4').innerHTML=pillars(house).map(([t,l,n,x])=>`<div class="pl" style="--pc:${COL[l]}"><b>${t}</b><span class="st">${esc(n)}</span><small>${esc(x||'填下面的資料就會出現')}</small></div>`).join('')}
+function seg(key,opts){return `<div class="seg" data-k="${key}">${opts.map(([v,l])=>`<button data-v="${v}" aria-pressed="${cfg[key]===v}">${l}</button>`).join('')}</div>`}
+function renderFP(){const by=builtYear(cfg);
+ $('safe').innerHTML=`<div class="q"><span>建造年份</span>${by!=null?`約民國 ${by} 年（依屋齡推算）。`:'先在上面填屋齡。'}<p>921 地震後（民國 88 年）建築耐震規定大幅修正，民國 86 年以前蓋的耐震標準較低；民國 94、100 年又再修正。實際以建照、使用執照日期為準。</p></div>
+ <div class="q"><span>土壤液化潛勢</span>${seg('liq',[['low','低／無'],['mid','中'],['high','高']])}<p>用門牌查：<a href="https://www.liquid.net.tw/cgs/public/" target="_blank" rel="noopener">經濟部土壤液化潛勢查詢</a>。高潛勢不代表房子會倒，但要問建物基礎和有沒有地下室。</p></div>
+ <div class="q"><span>淹水潛勢</span>${seg('flood',[['no','不在範圍'],['yes','在範圍內']])}<p>查：<a href="https://dmap.ncdr.nat.gov.tw/" target="_blank" rel="noopener">國家災害防救科技中心 災害潛勢地圖</a>。一樓和地下室車位特別要看。</p></div>
+ <div class="q"><span>活動斷層／地質敏感區</span>${seg('fault',[['far','不在附近'],['near','在附近']])}<p>同一個災害潛勢地圖可以疊「活動斷層」圖層。</p></div>`;
+ $('live').innerHTML=`<div class="q"><span>通勤單程幾分鐘</span><input id="commute" type="number" inputmode="numeric" min="0" placeholder="例如 35" value="${esc(cfg.commute??'')}"><p>每天來回 2 小時，一年就是約 500 小時。用平日尖峰時間實際試一次。</p></div>
+ <div class="q"><span>採光</span>${seg('light',[['good','好'],['mid','普通'],['bad','差']])}<p>白天關燈看客廳和臥室夠不夠亮；看窗外有沒有被隔壁棟擋住。</p></div>
+ <div class="q"><span>噪音</span>${seg('noise',[['quiet','安靜'],['mid','普通'],['loud','吵']])}<p>晚上 10 點再來一次：大馬路、夜市、廟、酒吧、垃圾車路線。</p></div>`;
+ $('exit').innerHTML=`<div class="q"><span>凶宅查詢</span>${seg('ghost',[['no','查無'],['yes','有紀錄']])}<p>政府沒有官方凶宅資料庫。可查民間的 <a href="https://unluckyhouse.com/" target="_blank" rel="noopener">台灣凶宅網</a>，並看實價登錄備註、問鄰居或管理員；不動產說明書必須記載賣方持有期間有沒有非自然死亡。</p></div>
+ <div class="q"><span>實價登錄行情</span><a href="https://lvr.land.moi.gov.tw/" target="_blank" rel="noopener">內政部實價登錄</a>查同社區或附近相似屋齡，記得勾「排除特殊交易」，再把每坪價格填到上面的「附近實價登錄」。</div>`;
+ const c2=$('commute');if(c2)c2.oninput=e=>{cfg.commute=e.target.value;persist();renderPillars();renderCompare()}}
+document.addEventListener('click',e=>{const b=e.target.closest('.q .seg button');if(!b)return;const k=b.parentElement.dataset.k;cfg[k]=cfg[k]===b.dataset.v?'':b.dataset.v;persist();renderFP();renderPillars();renderCompare()});
+function truecost(){const box=$('truecost');box.hidden=cfg.m==='rent';if(cfg.m==='rent')return;
+ [...$('hold').children].forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.h===+(cfg.hold||10))));
+ const t=calcTrue(cfg);const cell=(k,v,u,cls)=>`<div${cls?` class="${cls}"`:''}><span>${k}</span><b>${v==null?'—':v}</b><small>${u}</small></div>`;
+ if(!t){$('tcalc').innerHTML=cell('每年真正花掉',null,'先填開價')+cell('租同類一年',null,'');$('tbrk').innerHTML='';return}
+ const be=t.be*100;
+ $('tcalc').innerHTML=cell('買：每年真正花掉',wan(Math.round(t.own)),`住 ${t.N} 年平均`)+cell('租同類：每年',wan(Math.round(t.rent)),t.autoRent?'以北市平均租金投報率 2.3% 估':'你填的月租 × 12')
+  +cell('房價每年要漲',be<=0?'不用漲':`${be.toFixed(1)}%`,'才跟租一樣划算',be>3?'warn':'')+cell(`${t.N} 年後買比租`,t.diffN>0?`多花 ${wan(Math.round(t.diffN))}`:`省 ${wan(Math.round(-t.diffN))}`,`假設房價年漲 ${(t.g*100).toFixed(1)}%`,t.diffN>0?'warn':'');
+ const L=[['房貸利息（本金不算，那是存錢）',t.interest],['頭期款＋手續費放定存的機會成本（1.72%）',t.opp],[`房屋稅＋地價稅${t.autoTax?'（以房價 0.05% 粗估，以稅單為準）':''}`,t.tax],['管理費',t.mgmt],['一般維修（假設每年房價 0.3%）',t.maint],['現場發現的修繕（平攤）',t.repair],[`買賣手續費攤提（買 2.5%＋賣 4%，攤 ${t.N} 年）`,t.trade]];
+ $('tbrk').innerHTML=L.filter(x=>x[1]>0).map(([k,v])=>`<li>${esc(k)}：每年約 ${wan(Math.round(v))}</li>`).join('')+`<li><b>合計：每年約 ${wan(Math.round(t.own))}</b></li>`}
+$('hold').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cfg.hold=b.dataset.h;persist();truecost();renderPillars();renderCompare()});
+['eqrent','grow','tax'].forEach(k=>$(k).addEventListener('input',()=>{cfg[k]=$(k).value;persist();truecost();renderPillars();renderCompare()}));
+function budget(){const e=evaluate(house);
+ $('bV').textContent=e.n?(e.hi?`${wan(e.lo)} – ${wan(e.hi)}`:'看現場'):'0 元';
+ $('bN').textContent=e.n?`發現 ${e.n} 項`:'';
+ $('bR').textContent=!e.n?'還沒勾選任何問題':(e.risks.length?`⚠ 高風險：${e.risks.join('、')}。先確認清楚再談價。`:(cfg.m==='rent'?'這些要房東處理。':'可以把這個數字拿去跟屋主談價。'))}
+function verdict(){const e=evaluate(house),v=$('vd');v.style.setProperty('--vc',COL[e.lvl]);
+ v.innerHTML=`<b>${esc(e.head)}</b><ul>${e.pts.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`}
+function setup(){[...$('type').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===house.type));
+ [...$('mode').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===cfg.m));
+ if(!TY.floors.some(f=>f[0]===cfg.f))cfg.f='mid';
+ $('floor').innerHTML=TY.floors.map(([k,l])=>`<button data-f="${k}" aria-pressed="${k===cfg.f}">${l}</button>`).join('');
+ ['price','age','area','gs','fee','rent','dep','rref','eqrent','grow','tax'].forEach(k=>$(k).value=cfg[k]??'');renderFP();
+ $('priceL').style.display=cfg.m==='rent'?'none':'';$('twf').hidden=house.type!=='tower';
+ document.querySelector('.budget .k').textContent=cfg.m==='rent'?'房東該修的費用（參考）':'這間要預留修繕費';
+ $('h1').textContent=house.type==='tower'?'看電梯大樓，先檢查這 8 個地方':'看老公寓，先檢查這 8 個地方';
+ $('hsel').innerHTML=houses.map(h=>`<option value="${esc(h.id)}"${h.id===house.id?' selected':''}>${esc(h.name)}（${TYPES[h.type].name}）</option>`).join('');$('hname').value=house.name}
+$('type').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.t===house.type)return;house.type=b.dataset.t;found=new Set();persist();applyType();renderCompare()});
+$('mode').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cfg.m=b.dataset.m;persist();setup();sync();renderCompare()});
+$('floor').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cfg.f=b.dataset.f;persist();setup();sync();renderCompare()});
+['price','age','area','gs','fee'].forEach(k=>$(k).addEventListener('input',()=>{cfg[k]=$(k).value;persist();sync();renderCompare()}));
+$('hsel').addEventListener('change',e=>{useHouse(e.target.value);renderCompare()});
+$('hname').addEventListener('input',e=>{house.name=e.target.value.slice(0,30)||'未命名';persist();const o=[...$('hsel').options].find(o=>o.value===house.id);if(o)o.textContent=`${house.name}（${TY.name}）`;renderCompare()});
+$('hadd').addEventListener('click',()=>{persist();const h=newHouse(houses.length+1,house.type);h.cfg.m=cfg.m;houses.push(h);useHouse(h.id);renderCompare();$('hname').focus();$('hname').select()});
+$('hdel').addEventListener('click',()=>{const b=$('hdel');if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='再按一次刪除';setTimeout(()=>{b.dataset.c='';b.textContent='刪除這間'},3000);return}
+ b.dataset.c='';b.textContent='刪除這間';houses=houses.filter(h=>h.id!==house.id);if(!houses.length)houses=[newHouse(1)];house=houses[0];cfg=house.cfg;found=new Set(house.found);persist();applyType();renderCompare()});
+
+function renderCompare(){const box=$('cmp');if(houses.length<2){box.innerHTML='<p class="sub" style="margin:8px 0 0">看第二間時按上面的「＋新增一間」，這裡就會並排比較。</p>';return}
+ const rows=houses.map(h=>({h,e:evaluate(h),m:h.type==='tower'?calcTower(h.cfg):null}));
+ const best=rows.filter(r=>r.e.lvl!=='red'&&r.e.n>0).sort((a,b)=>(a.e.risks.length-b.e.risks.length)||((a.e.ratio??a.e.hi)-(b.e.ratio??b.e.hi)))[0];
+ box.innerHTML=`<table class="stack"><thead><tr><th>房子</th><th>條件</th><th>發現</th><th>預留修繕</th><th>高風險</th><th>四柱</th><th>總評</th></tr></thead><tbody>${rows.map(({h,e,m})=>`<tr${best&&best.h===h?' class="best"':''}>
+ <td><button class="lk" data-id="${esc(h.id)}">${esc(h.name)}</button>${best&&best.h===h?'<span class="tag">目前最好</span>':''}</td>
+ <td>${TYPES[h.type].name}・${h.cfg.m==='rent'?'租':'買'}${h.cfg.price&&h.cfg.m!=='rent'?`・${esc(h.cfg.price)} 萬`:''}${h.cfg.age?`・${esc(h.cfg.age)} 年`:''}${m&&m.realUnit?`・實際 ${m.realUnit.toFixed(1)} 萬/坪`:''}${m&&m.month?`・管理費 ${m.month.toLocaleString()}/月`:''}${h.cfg.m==='rent'&&h.cfg.rent?`・月租 ${(+h.cfg.rent).toLocaleString()}`:''}${(()=>{const q=calcMoney(h.cfg);return (q.prem!=null&&h.cfg.m!=='rent'?`・比附近 ${q.prem>0?'+':''}${(q.prem*100).toFixed(1)}%`:'')+(q.pay&&h.cfg.m!=='rent'?`・月付 ${q.pay.toLocaleString()}`:'')})()}</td>
+ <td class="num">${e.n} 項</td><td class="num">${e.hi?`${wan(e.lo)}–${wan(e.hi)}`:'—'}</td>
+ <td>${e.risks.length?esc(e.risks.join('、')):'—'}</td><td>${pillars(h).map(([t,l])=>`<span class="dot" style="background:${COL[l]}" title="${t}"></span>${t}`).join(' ')}</td><td><span class="dot" style="background:${COL[e.lvl]}"></span>${esc(e.head)}</td></tr>`).join('')}</tbody></table>
+ <p class="note" style="margin-top:8px">「目前最好」：排除紅燈，先比高風險項目少，再比修繕占開價比例。</p>`}
+$('cmp').addEventListener('click',e=>{const b=e.target.closest('.lk');if(!b)return;useHouse(b.dataset.id);renderCompare();window.scrollTo({top:0,behavior:'smooth'})});
+
+function report(){const e=evaluate(house),c=cfg,rent=c.m==='rent',L=[];const d=new Date();
+ L.push(`【看屋報告】${house.name}（${TY.name}・${rent?'租':'買'}）`);L.push(`日期：${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}`);
+ const info=[];if(!rent&&c.price)info.push(`開價 ${c.price} 萬`);if(c.area)info.push(`權狀 ${c.area} 坪`);if(c.age)info.push(`屋齡 ${c.age} 年`);if(rent&&c.rent)info.push(`月租 ${(+c.rent).toLocaleString()} 元`);if(info.length)L.push(info.join('・'));
+ if(house.type==='tower'){const m=calcTower(c);if(m.inner)L.push(`公設比 ${m.gs}%，室內約 ${m.inner.toFixed(1)} 坪`);if(m.month)L.push(`管理費約 ${m.month.toLocaleString()} 元／月`)}
+ if(!rent){const mo=calcMoney(c);if(mo.prem!=null)L.push(`開價每坪 ${mo.unit.toFixed(1)} 萬，比附近成交 ${mo.prem>0?'+':''}${(mo.prem*100).toFixed(1)}%`);if(mo.pay)L.push(`房貸月付約 ${mo.pay.toLocaleString()} 元（${Math.round(mo.down*10)} 成頭期、${mo.yrs} 年、${mo.rate}%）`)}
+ L.push('');L.push('四個根本問題：');pillars(house).forEach(([t,l,n,x])=>L.push(`・${t}：${n}${x?`（${x}）`:''}`));L.push('');L.push(`總評：${e.head}`);e.pts.forEach(p=>L.push(`・${p}`));
+ const nt=house.notes||{},items=P.map((h,i)=>({h,i,f:found.has(i),n:nt[`${house.type}:${i}`]||(house.type==='apt'?nt[i]:'')})).filter(x=>x.f||x.n);
+ if(items.length){L.push('');L.push('現場發現：');items.forEach(x=>L.push(`${x.i+1}. ${x.h.t}${x.f?'（有問題）':''}${x.n?`：${x.n}`:''}`))}
+ if(e.hi&&!rent)L.push(`預留修繕：${wan(e.lo)}–${wan(e.hi)}`);
+ L.push('');L.push('（費用為行情估計，實際以師傅報價為準）');return L.join('\n')}
+$('rep').addEventListener('click',async()=>{const t=report();$('reptxt').value=t;$('repbox').hidden=false;$('reptxt').select();
+ try{await navigator.clipboard.writeText(t);$('rep').textContent='✔ 已複製，貼到 LINE 就好'}catch(e){$('rep').textContent='請手動複製下面的文字'}
+ setTimeout(()=>{$('rep').textContent='📋 複製這間的看屋報告'},3000)});
+function sync(){card();list();calcBox();budget();verdict();money();truecost();renderPillars();MK.forEach((b,i)=>{b.classList.toggle('on',i===sel);b.classList.toggle('found',found.has(i)&&i!==sel)})}
+function pick(i){sel=i;sync();if(window.__aim)window.__aim(i)}
+$('list').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;pick(+b.dataset.i);fig.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'center'})});
+markers();setup();sync();renderCompare();
+
+/* ---------- 3D ---------- */
+if(!window.THREE||!THREE.GLTFLoader){$('hint').textContent='3D 載入失敗，清單仍可使用';}
+else{
+const T=THREE,R=new T.WebGLRenderer({antialias:true,alpha:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
+R.outputEncoding=T.sRGBEncoding;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.05;R.physicallyCorrectLights=true;
+fig.prepend(R.domElement);
+const S=new T.Scene(),C=new T.PerspectiveCamera(30,1,.1,800);
+if(T.RoomEnvironment){const pm=new T.PMREMGenerator(R);S.environment=pm.fromScene(new T.RoomEnvironment(),.04).texture}
+S.add(new T.HemisphereLight(0xffffff,0xb3aa9d,.5));
+const sun=new T.DirectionalLight(0xfff1de,2.6);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0004;sun.shadow.normalBias=.03;S.add(sun);S.add(sun.target);
+const ground=new T.Mesh(new T.PlaneGeometry(300,300),new T.ShadowMaterial({opacity:.22}));
+ground.rotation.x=-Math.PI/2;ground.position.y=-.37;ground.receiveShadow=true;S.add(ground);
+let root=null,theta=.5,phi=.3,tt=theta,tp=phi,drag=null,zoom=1,tz=1,fit=TY.fit;
+const V=new T.Vector3(),N=new T.Vector3(),CT=new T.Vector3(0,fit.cy,0),tc=CT.clone(),cache={};let want='';
+function setSun(){const k=fit.hh/13.6;sun.position.set(-14*k,26*k,18*k);Object.assign(sun.shadow.camera,{left:-20*k,right:20*k,top:24*k,bottom:-12*k,near:1,far:80*k});sun.shadow.camera.updateProjectionMatrix()}
+window.__load=type=>{want=type;fit=TYPES[type].fit;setSun();tt=theta=.5;tp=phi=.3;tz=zoom=1;CT.set(0,fit.cy,0);tc.copy(CT);
+ if(root){S.remove(root);root=null}frame();
+ if(cache[type]){root=cache[type];S.add(root);$('hint').textContent='拖曳旋轉・點號碼';frame();return}
+ $('hint').textContent='模型載入中…';
+ fetch(TYPES[type].file).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{
+  const bin=atob(j.glb),u8=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)u8[k]=bin.charCodeAt(k);
+  new T.GLTFLoader().parse(u8.buffer,'',g=>{const sc=g.scene;sc.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;
+    (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{if(m.transparent){m.depthWrite=false;o.castShadow=false}})}});
+   cache[type]=sc;if(want===type){if(root)S.remove(root);root=sc;S.add(root);$('hint').textContent='拖曳旋轉・點號碼';frame()}},()=>{$('hint').textContent='模型載入失敗，清單仍可使用'})
+ }).catch(()=>{$('hint').textContent='模型載入失敗，清單仍可使用'})};
+function size(){const w=fig.clientWidth,h=fig.clientHeight;if(!w||!h)return;R.setSize(w,h,false);C.aspect=w/h;C.updateProjectionMatrix();frame()}
+function frame(){const fv=C.fov*Math.PI/180,fh=2*Math.atan(Math.tan(fv/2)*C.aspect);
+ const d=Math.max(fit.hw/Math.tan(fh/2),fit.hh/Math.tan(fv/2))*zoom;
+ C.position.set(CT.x+d*Math.cos(phi)*Math.sin(theta),CT.y+d*Math.sin(phi),CT.z+d*Math.cos(phi)*Math.cos(theta));C.lookAt(CT);
+ R.render(S,C);const w=fig.clientWidth,h=fig.clientHeight;
+ P.forEach((p,i)=>{const el=MK[i];if(!el)return;V.set(...p.p);N.set(...p.nrm).normalize();const vis=root&&N.dot(C.position.clone().sub(V))>0;
+  V.project(C);el.style.left=((V.x+1)/2*w)+'px';el.style.top=((1-V.y)/2*h)+'px';
+  el.classList.toggle('hide',!vis||V.z>1||Math.abs(V.x)>1.05||Math.abs(V.y)>1.05)})}
+window.__frame=frame;
+let anim=false;
+function step(){const k=.12;theta+=(tt-theta)*k;phi+=(tp-phi)*k;zoom+=(tz-zoom)*k;CT.lerp(tc,k);frame();
+ if(Math.abs(tt-theta)+Math.abs(tp-phi)+Math.abs(tz-zoom)+CT.distanceTo(tc)>.002)requestAnimationFrame(step);else anim=false}
+function go(){if(matchMedia('(prefers-reduced-motion:reduce)').matches){theta=tt;phi=tp;zoom=tz;CT.copy(tc);frame();return}if(!anim){anim=true;requestAnimationFrame(step)}}
+window.__aim=i=>{const p=P[i],n=p.nrm;tt=Math.atan2(n[0],n[2])+.35;tp=Math.max(.12,Math.min(.9,.28+n[1]*.5));tc.set(p.p[0]*.6,p.p[1]*.85+fit.hh*.09,p.p[2]*.3);tz=house.type==='tower'?.42:.62;go()};
+fig.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};fig.setPointerCapture(e.pointerId)});
+fig.addEventListener('pointermove',e=>{if(!drag)return;tt=theta=theta-(e.clientX-drag.x)*.008;tp=phi=Math.max(.05,Math.min(1.2,phi+(e.clientY-drag.y)*.006));drag={x:e.clientX,y:e.clientY};frame()});
+fig.addEventListener('pointerup',()=>{drag=null});fig.addEventListener('pointercancel',()=>{drag=null});
+fig.addEventListener('dblclick',()=>{tz=1;tc.set(0,fit.cy,0);go()});
+const ro=new ResizeObserver(size);ro.observe(fig);size();window.__load(house.type);
+}
+}
+
+</script>
+</body>
+</html>
